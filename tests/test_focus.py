@@ -1,5 +1,6 @@
 """Focus: one shared goal + timer, so agents can be time-aware and call out rabbit holes."""
 import json
+import os
 import subprocess
 import sys
 
@@ -80,7 +81,8 @@ def test_corrupt_state_is_ignored(xdg):
 
 def _cli(args, env_dir, stdin=""):
     env = {"XDG_STATE_HOME": str(env_dir), "XDG_CONFIG_HOME": str(env_dir), "XDG_CACHE_HOME": str(env_dir),
-           "SPEAK_DRY_RUN": "1", "PATH": "/usr/bin:/bin"}
+           "SPEAK_DRY_RUN": "1", "PATH": "/usr/bin:/bin",
+           "PYTHONPATH": os.pathsep.join(sys.path)}   # find speak from any cwd (Nix sandbox too)
     return subprocess.run([sys.executable, "-m", "speak", *args], input=stdin, capture_output=True,
                           text=True, env=env, timeout=30)
 

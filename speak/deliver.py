@@ -41,6 +41,8 @@ def player() -> list[str] | None:
 
 
 def _linux_audio_present() -> bool:
+    if os.environ.get("PULSE_SERVER"):        # container with the host's sound socket mounted
+        return True
     rt = os.environ.get("XDG_RUNTIME_DIR", "")
     return any(Path(p).exists() for p in (f"{rt}/pipewire-0", f"{rt}/pulse/native", "/dev/snd")) if rt \
         else Path("/dev/snd").exists()

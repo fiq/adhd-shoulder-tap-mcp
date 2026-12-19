@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Run speak from its container with the host's sound, models, settings and state.
+#   speak-docker <speak args>                    e.g. speak-docker test | speak-docker mcp
+#   SPEAK_IMAGE=speak:gpu speak-docker test      NVIDIA GPU image (GPU via CDI, else --gpus all)
+# Agent configs can point at this script instead of `speak`.
+set -euo pipefail
+image="${SPEAK_IMAGE:-speak:cpu}"
+rt="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/speak"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/speak"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/speak"
+mkdir -p "$cfg" "$state" "$cache"
+
+flags=(--rm -i --user "$(id -u):$(id -g)"
+  -v "$cfg:/data/config/speak" -v "$state:/data/state/speak" -v "$cache:/data/cache/speak"
+  -w "$PWD"                                   # project name comes from the working dir
+  -v /etc/localtime:/etc/localtime:ro -e TZ   # log times in your time zone
+  -e SSH_CONNECTION -e SSH_TTY -e SPEAK_FORCE_AUDIO -e SPEAK_DRY_RUN)
+
+if [[ -S "$rt/pulse/native" ]]; then          # PipeWire (pipewire-pulse) or PulseAudio
+  flags+=(-v "$rt/pulse/native:/run/pulse/native" -e PULSE_SERVER=unix:/run/pulse/native)
+fi
+
+if [[ "$image" == *gpu* ]]; then
+  if compgen -G "/etc/cdi/nvidia*" >/dev/null || compgen -G "/run/cdi/nvidia*" >/dev/null; then
+    flags+=(--device nvidia.com/gpu=all)       # CDI (NixOS hardware.nvidia-container-toolkit, Podman)
+  else
+    flags+=(--gpus all)                        # classic nvidia runtime
+  fi
+fi
+
+exec docker run "${flags[@]}" "$image" "$@"

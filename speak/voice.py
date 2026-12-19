@@ -91,6 +91,10 @@ def synth(text: str, voice: str, speed: float) -> str:
         try:
             import onnxruntime
             onnxruntime.set_default_logger_severity(3)   # errors only; hide constant-folding noise
+            if hasattr(onnxruntime, "disable_telemetry_events"):
+                onnxruntime.disable_telemetry_events()   # no usage telemetry from ONNX Runtime
+            if "CUDAExecutionProvider" in onnxruntime.get_available_providers() and hasattr(onnxruntime, "preload_dlls"):
+                onnxruntime.preload_dlls()               # pip-installed CUDA/cuDNN (GPU container)
         except Exception:
             pass
         d = model_dir()

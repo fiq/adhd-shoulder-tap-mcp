@@ -77,3 +77,10 @@ def test_history_logged(env, monkeypatch):
     from speak import config
     line = (config.STATE_DIR() / "spoken.log").read_text().strip().split("\t")
     assert line[1:] == ["urgent", "kokoro", "Tests pass."]
+
+
+def test_pulse_server_counts_as_audio(monkeypatch):
+    """In a container there is no /dev/snd, but a mounted host sound socket is real audio."""
+    monkeypatch.setenv("PULSE_SERVER", "unix:/run/pulse/native")
+    monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
+    assert deliver._linux_audio_present() is True

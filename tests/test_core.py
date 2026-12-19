@@ -1,5 +1,6 @@
 """Unit tests: text cleaning, the attention gate, end-of-turn payloads, MCP server."""
 import json
+import os
 import subprocess
 import sys
 
@@ -137,7 +138,8 @@ def test_context_name_from_cwd():
 # ---------- MCP server (real subprocess, stdio) ----------
 def test_mcp_initialize_list_call(tmp_path):
     env = {"XDG_STATE_HOME": str(tmp_path), "XDG_CONFIG_HOME": str(tmp_path),
-           "XDG_CACHE_HOME": str(tmp_path), "SPEAK_DRY_RUN": "1", "PATH": "/usr/bin:/bin"}
+           "XDG_CACHE_HOME": str(tmp_path), "SPEAK_DRY_RUN": "1", "PATH": "/usr/bin:/bin",
+           "PYTHONPATH": os.pathsep.join(sys.path)}   # find speak from any cwd (Nix sandbox too)
     msgs = [
         {"jsonrpc": "2.0", "id": 1, "method": "initialize",
          "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}},
