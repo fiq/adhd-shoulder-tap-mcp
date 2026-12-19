@@ -1,0 +1,9 @@
+extensions:
+  speak:
+    name: speak
+    type: stdio
+    cmd: SPEAK_BIN
+    args: [mcp]
+    enabled: true
+    timeout: 30
+    description: Speak one short line aloud when the user's attention is needed

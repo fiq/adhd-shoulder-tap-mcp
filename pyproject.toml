@@ -1,0 +1,32 @@
+[project]
+name = "agent-speak"
+version = "0.1.0"
+description = "Short spoken alerts from coding agents (Claude Code, OpenCode, Codex, Goose), only when it matters."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []          # base install is pure Python; falls back to OS voice / notification / bell
+
+[project.optional-dependencies]
+kokoro = ["kokoro-onnx>=0.4", "numpy"]
+
+[project.scripts]
+speak = "speak.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["speak"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"skills" = "speak/assets/skills"
+"commands" = "speak/assets/commands"
+"adapters" = "speak/assets/adapters"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

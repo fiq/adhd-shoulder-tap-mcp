@@ -1,0 +1,6 @@
+# speak: end-of-turn line + announce tool
+notify = ["SPEAK_BIN", "hook", "--agent", "codex"]
+
+[mcp_servers.speak]
+command = "SPEAK_BIN"
+args = ["mcp"]

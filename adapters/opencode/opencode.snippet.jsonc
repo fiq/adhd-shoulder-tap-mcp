@@ -1,0 +1,5 @@
+{
+  "mcp": {
+    "speak": { "type": "local", "command": ["SPEAK_BIN", "mcp"], "enabled": true }
+  }
+}
