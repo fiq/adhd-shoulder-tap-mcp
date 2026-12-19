@@ -56,11 +56,12 @@ Needs Python 3.11+. On NixOS with uv, enable `programs.nix-ld`; speak picks up i
 ### B. Nix flake
 
 ```sh
-nix run github:fiq/adhd-shoulder-tap-mcp -- doctor                 # try it
-nix profile install github:fiq/adhd-shoulder-tap-mcp               # install `speak`
-nix profile install github:fiq/adhd-shoulder-tap-mcp#speak-minimal # without Kokoro
+F=https://github.com/fiq/adhd-shoulder-tap-mcp/archive/refs/heads/main.tar.gz
+nix run "$F" -- doctor                    # try it
+nix profile install "$F"                  # install `speak`
+nix profile install "$F#speak-minimal"    # without Kokoro
 ```
-Kokoro, onnxruntime and espeak-ng all come from nixpkgs, so no nix-ld is needed. `pw-play`, `paplay` and `espeak-ng` are on its PATH. In a local checkout use `nix build 'path:.#speak'`, because Nix's git reader can't open SHA-256 repos yet.
+Kokoro, onnxruntime and espeak-ng all come from nixpkgs, so no nix-ld is needed. `pw-play`, `paplay` and `espeak-ng` are on its PATH. Use the **tarball URL**: `github:` refs and local git checkouts fail on this SHA-256 repo (Nix expects SHA-1 commit IDs). In a checkout, use `nix build 'path:.#speak'`.
 
 ### C. Docker
 
@@ -219,7 +220,7 @@ Nothing leaves your machine. The only network call is `speak fetch`, which downl
 | `speak doctor` says `remote (SSH) True` | you're on SSH, so audio would play on the remote box | expected; you get the bell. `SPEAK_FORCE_AUDIO=1` plays there anyway |
 | `kokoro lib False` (uv on NixOS) | pip wheels need `libstdc++` | enable `programs.nix-ld`, or use the Nix flake |
 | `kokoro models False` | model not downloaded | `speak fetch` |
-| `uv`/`pip`: `mismatched algorithms` | SHA-256 repo via `git+` URL | use the tarball URL (install option A) |
+| `mismatched algorithms` (uv/pip) or `wrong length for hash algorithm 'sha1'` (Nix) | SHA-256 repo fetched via git | use the tarball URL (options A and B) |
 | `unresolvable CDI devices nvidia.com/gpu=all` | no NVIDIA CDI spec. After a driver update, NixOS needs a reboot (`nvidia-smi`: *Driver/library version mismatch*) | reboot, or install the NVIDIA Container Toolkit |
 | Agent spoke but end-of-turn didn't | the gate (announced already, or rate limit) | `speak log`; check `~/.local/state/speak/state.json` |
 | Codex speaks out loud over SSH | Codex starts MCP servers with a cleaned environment, so SSH isn't detected | set `engine = "bell"` on that machine |
@@ -271,7 +272,7 @@ The base install has **no dependencies**. Kokoro (`onnxruntime`, `numpy`) is the
 - Codex `notify`: confirmed in the binary, but it didn't fire in `codex exec`.
 - Goose: the extension loads, but a full tool call hasn't been confirmed (the local model tested was unreliable).
 - GPU image: built and wired for CDI and `--gpus`; a full run on the GPU is not yet confirmed.
-- SHA-256 repo: install via the tarball URL or Nix `github:`, not `git+https`.
+- SHA-256 repo: install via the tarball URL (uv, pip and Nix), not `git+https` or `github:`.
 
 ## Licence
 
