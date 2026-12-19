@@ -30,6 +30,45 @@ TOOL = {
 }
 
 
+FOCUS = {
+    "name": "focus",
+    "description": (
+        "Shared goal + timer for this work session (agents have no clock between turns). "
+        "action=set with goal when the user states what they are working on; action=check at natural "
+        "checkpoints (each few steps, before starting a new sub-problem) to get minutes elapsed, whether the "
+        "time box is exceeded, and the last spoken lines; action=done when the goal is met. "
+        "If check says over and your current work has drifted from the goal, announce it as a possible "
+        "rabbit hole and ask: keep going, park it, or switch. Show the user a 3-line 'where we are' block: "
+        "goal, minutes, current step."
+    ),
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "action": {"type": "string", "enum": ["set", "check", "done"]},
+            "goal": {"type": "string", "description": "for set: the goal in plain words, e.g. 'fix the login test'"},
+        },
+        "required": ["action"],
+    },
+}
+
+
+def _focus(args):
+    import time
+    from . import config, focus
+    action, now = args.get("action"), time.time()
+    if action == "set":
+        goal = str(args.get("goal") or "").strip()
+        if not goal:
+            raise ValueError("set needs a goal")
+        f = focus.set_goal(goal, os.getcwd(), now)
+        return json.dumps({"goal": f["goal"], "box_minutes": config.load()["focus_minutes"]})
+    if action == "check":
+        return json.dumps(focus.check(now, config.load()))
+    if action == "done":
+        return json.dumps(focus.done(now) or {"goal": None})
+    raise ValueError(f"unknown action {action!r}: use set, check or done")
+
+
 def _reply(id_, result=None, error=None):
     msg = {"jsonrpc": "2.0", "id": id_}
     msg["error" if error else "result"] = error or result
@@ -70,14 +109,15 @@ def serve():
         elif method == "ping":
             _reply(id_, {})
         elif method == "tools/list":
-            _reply(id_, {"tools": [TOOL]})
+            _reply(id_, {"tools": [TOOL, FOCUS]})
         elif method == "tools/call":
             params = msg.get("params") or {}
-            if params.get("name") != "announce":
+            handler = {"announce": _call, "focus": _focus}.get(params.get("name"))
+            if not handler:
                 _reply(id_, error={"code": -32602, "message": f"unknown tool {params.get('name')}"})
                 continue
             try:
-                text = _call(params.get("arguments") or {})
+                text = handler(params.get("arguments") or {})
                 _reply(id_, {"content": [{"type": "text", "text": text}], "isError": False})
             except Exception as e:           # never crash the agent's session
                 _reply(id_, {"content": [{"type": "text", "text": f"speak error: {e}"}], "isError": True})

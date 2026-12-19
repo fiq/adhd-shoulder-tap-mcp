@@ -52,3 +52,15 @@ Clarity when the listener is busy:
 - MCP tool: `announce(text, level)`. The best option; available when the `speak` server is configured.
 - Shell: `speak say "Tests pass. Need a yes." --level urgent`
 - User controls: `speak on | off | mode urgent|normal|chatty | status` (`/speak` in Claude Code and OpenCode).
+
+## Focus: time awareness and rabbit holes
+
+Agents have no clock between turns. The `focus` tool is a shared goal plus timer.
+
+- **Set** it when the user says what the session is for: `focus(action="set", goal="fix the login test")`.
+- **Check** it at natural checkpoints, before starting a new sub-problem: `focus(action="check")`. You get minutes elapsed, whether the time box (25 min) is over, and the last spoken lines.
+- **Over the box and drifted from the goal?** That may be a rabbit hole. Announce it ("40 minutes on login, now in the CSS. Rabbit hole?") and ask: keep going, park it, or switch.
+- **Done** when the goal is met: `focus(action="done")`.
+- **Show where we are** in your reply, three lines: goal · minutes · current step.
+
+The end-of-turn hook also speaks a time-box line by itself when a box is crossed (25, 50, ... minutes).

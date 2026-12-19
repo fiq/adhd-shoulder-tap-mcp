@@ -40,6 +40,18 @@ speak test             # you should hear a line
 
 The end-of-turn line stays silent if the agent already announced that turn.
 
+## Focus: time awareness
+
+Agents can't keep time between turns. `focus` gives them one shared goal and a 25-minute time box.
+
+```sh
+speak focus "fix the login test"   # start the clock (agents can do this via the MCP `focus` tool)
+speak focus                        # goal + minutes
+speak focus --done
+```
+
+When a box is crossed, the end-of-turn line becomes: *"my app: 25 minutes on fix the login test. Rabbit hole? Say keep going, park it, or switch."*
+
 ## Control it
 
 ```sh
@@ -57,6 +69,7 @@ voice = "af_heart"
 speed = 1.1
 quiet_hours = "22-7"   # only urgent lines speak in this window
 max_words = 25
+focus_minutes = 25     # time box; 0 = off
 rate_seconds = 20      # at most one non-urgent line per 20 s
 ```
 

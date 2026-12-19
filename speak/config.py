@@ -25,6 +25,7 @@ DEFAULTS = {
     "quiet_hours": "",       # e.g. "22-7"
     "chime": True,           # short tone before urgent lines
     "say_context": True,     # prefix the project name
+    "focus_minutes": 25,     # time box for `focus`; 0 = no time-box nudges
 }
 
 

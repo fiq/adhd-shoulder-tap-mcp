@@ -4,7 +4,7 @@
   speak hook --agent claude|codex|opencode        end-of-turn fallback (returns at once)
   speak mcp                                       stdio MCP server: tool `announce`
   speak on | off | toggle | mode <m> | status     m = off | urgent | normal | chatty
-  speak log [-n N] | test | doctor | fetch [--from TARBALL] | install [--apply]
+  speak focus [goal | --done] | log [-n N] | test | doctor | fetch [--from TARBALL] | install [--apply]
 """
 import argparse
 import os
@@ -18,7 +18,7 @@ from . import clean, config, gate, hooks
 def prepare(raw: str, level: str, source: str, cwd: str, cfg=None, announced=None):
     """Clean, prefix context, gate, record. Returns (speak?, reason, line)."""
     cfg = cfg or config.load()
-    style = "first" if source == "turn" else "full"
+    style = "first" if source == "turn" else "full"   # announce / nudge: already one short line
     line = clean.speakable(raw, style, int(cfg["max_words"]))
     if not line:
         return False, "nothing speakable", ""
@@ -73,7 +73,12 @@ def cmd_hook(a, extra):
         return 0
     stdin = "" if a.agent == "codex" or sys.stdin.isatty() else sys.stdin.read()
     turn = hooks.parse(a.agent, stdin, extra)
-    ok, reason, line = prepare(turn.text, "update", "turn", turn.cwd, cfg, announced=turn.announced)
+    from . import focus
+    nudge = focus.due_nudge(time.time(), cfg)
+    if nudge:                                  # time box crossed: that matters more than the reply
+        ok, reason, line = prepare(nudge, "update", "nudge", turn.cwd, cfg)
+    else:
+        ok, reason, line = prepare(turn.text, "update", "turn", turn.cwd, cfg, announced=turn.announced)
     if a.dry_run:
         print(f"{'speak' if ok else 'skip (' + reason + ')'}: {line}")
     elif ok:
@@ -151,6 +156,9 @@ def main(argv=None):
     i = sub.add_parser("install", help="wire speak into claude/opencode/codex/goose (dry run unless --apply)")
     i.add_argument("--apply", action="store_true")
     i.add_argument("--only", nargs="*", choices=["claude", "opencode", "codex", "goose"])
+    fo = sub.add_parser("focus", help="set / show / finish the current goal (time-boxed)")
+    fo.add_argument("goal", nargs="*")
+    fo.add_argument("--done", action="store_true")
     lg = sub.add_parser("log", help="recent spoken lines (what did I miss?)")
     lg.add_argument("-n", type=int, default=10)
     for name in ("on", "off", "toggle", "status", "test", "doctor", "mcp"):
@@ -177,6 +185,20 @@ def main(argv=None):
                 from . import deliver
                 deliver.stop_current()
             return cmd_status()
+        if a.cmd == "focus":
+            from . import focus
+            now = time.time()
+            if a.done:
+                r = focus.done(now)
+                print(f"done: {r['goal']} ({r['minutes']} min)" if r else "no focus set")
+            elif a.goal:
+                f = focus.set_goal(" ".join(a.goal), os.getcwd(), now)
+                print(f"focus: {f['goal']} (box {config.load()['focus_minutes']} min)")
+            else:
+                c = focus.check(now, config.load())
+                print(f"focus: {c['goal']} - {c['minutes']} min{' (over the box)' if c['over'] else ''}"
+                      if c["goal"] else "no focus set")
+            return 0
         if a.cmd == "log":
             f = config.STATE_DIR() / "spoken.log"
             lines = f.read_text().splitlines()[-a.n:] if f.exists() else []
